@@ -319,14 +319,102 @@ describe('diagnostic and recovery safety', function () {
     }
   });
 
+  it('resolves every comma-separated static in a function without leaking its scope', async () => {
+    const text =
+      'function StaticListLocal(){static title="title", style=1, runs=[1,2]; return [title,style,runs];}' +
+      tail;
+    await code.reload(text);
+    assert.deepEqual(
+      diagnostics()
+        .filter((d) => d.severity !== 'info')
+        .map((d) => d.message),
+      [],
+    );
+    for (const [name, kind] of [
+      ['title', 'String'],
+      ['style', 'Real'],
+      ['runs', 'Array'],
+    ]) {
+      const definition = reference(name);
+      assert.equal(definition.item.type.kind, kind);
+      assert(definition.item.static, name);
+      assert.equal(
+        code.getReferenceAt(text.lastIndexOf(name))?.item,
+        definition.item,
+      );
+      assert(definition.item.def instanceof Range);
+      assert.equal(definition.item.def.start.offset, text.indexOf(name));
+      assert(
+        code
+          .getInScopeSymbolsAt(text.indexOf('return ['))
+          .includes(definition.item),
+      );
+      assert(
+        !code
+          .getInScopeSymbolsAt(text.indexOf('var recovered'))
+          .includes(definition.item),
+      );
+    }
+    healthyTail();
+  });
+
+  it('exposes every comma-separated constructor static with its own definition and type', async () => {
+    await code.reload(
+      'function StaticListCtor() constructor {static count=1, label="title", values=[1,2], record={first:1,second:2}, combine=function(left,right){return left+right;};}' +
+        tail,
+    );
+    await neighbor.reload(
+      'var instance=new StaticListCtor(); var count=instance.count; var label=instance.label; var values=instance.values; var record=instance.record; var combine=instance.combine;',
+    );
+    assert.deepEqual(
+      diagnostics()
+        .filter((d) => d.severity !== 'info')
+        .map((d) => d.message),
+      [],
+    );
+    assert.deepEqual(
+      diagnostics(neighbor)
+        .filter((d) => d.severity !== 'info')
+        .map((d) => d.message),
+      [],
+    );
+    for (const [name, kind] of [
+      ['count', 'Real'],
+      ['label', 'String'],
+      ['values', 'Array'],
+      ['record', 'Struct'],
+      ['combine', 'Function'],
+    ]) {
+      const definition = reference(name);
+      const member = neighbor.getReferenceAt(
+        neighbor.content.lastIndexOf(name),
+      );
+      assert.equal(member?.item, definition.item, name);
+      assert.equal(member?.item.type.kind, kind);
+      assert(member?.item.static, name);
+      assert.equal(member?.item.def?.file, code);
+      assert.equal(member?.item.def?.start.offset, code.content.indexOf(name));
+    }
+    healthyTail();
+    finiteRanges(neighbor);
+  });
+
   it('retains the following declarations and repairs unchanged readers after incomplete static input', async () => {
     const complete =
-      'function RecoveryStaticCtor() constructor {static kept=1;}' + tail;
+      'function RecoveryStaticCtor() constructor {static first=0, kept=1;}' +
+      tail;
     await code.reload(complete);
     await neighbor.reload(
       'var instance=new RecoveryStaticCtor(); var result=instance.kept;',
     );
-    for (const fragment of ['static', 'static = 1;', 'static kept=']) {
+    for (const fragment of [
+      'static',
+      'static = 1;',
+      'static kept=',
+      'static first=0,',
+      'static first=0, kept=',
+      'static first=0, =1;',
+    ]) {
       await code.reload(
         `function RecoveryStaticCtor() constructor {${fragment}}` + tail,
       );

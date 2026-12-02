@@ -149,6 +149,27 @@ describe('Parser', function () {
     expect(cst).to.exist;
   });
 
+  it('can parse comma-separated static declarations without splitting nested expressions', function () {
+    const parser = new GmlParser();
+    for (const body of [
+      'static _title = undefined, _style = undefined, _runs = []; return _runs;',
+      'static first = 1, second = 2\nreturn first + second;',
+      'static values = [1, 2], record = {first: 1, second: 2}, value = max(1, 2);',
+      'static first = function(a, b) { return a + b; }, second = function() { static inner = 1, extra = 2; return inner + extra; };',
+      'static first = 1, /* next declaration */\nsecond = 2; var after = second;',
+    ]) {
+      for (const kind of ['', ' constructor']) {
+        const source = `function StaticList()${kind} { ${body} }`;
+        const parsed = parser.parse(source);
+        expect(parsed.lexed.errors, source).to.have.length(0);
+        expect(
+          parsed.errors.map((error) => error.message),
+          source,
+        ).to.deep.equal([]);
+      }
+    }
+  });
+
   it('can parse sample files', async function () {
     const parser = new GmlParser();
     const samples = await fs.readdir('./samples');

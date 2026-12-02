@@ -497,14 +497,14 @@ export class GmlSignifierVisitor extends GmlVisitorBase {
     signifier.setType(inferredType);
   }
 
-  /** Static params are unambiguously defined. */
+  /** Each static initializer has its own binding and assignment context. */
   override staticVarDeclarations(
     children: StaticVarDeclarationsCstChildren,
     ctx: VisitorContext,
   ) {
-    // The same as a regular non-var assignment, except we
-    // need to indicate that it is static.
-    return this.variableAssignment(children, { ...ctx, isStatic: true });
+    for (const declaration of children.variableAssignment || []) {
+      this.variableAssignment(declaration.children, { ...ctx, isStatic: true });
+    }
   }
 
   override globalVarDeclaration(children: GlobalVarDeclarationCstChildren) {

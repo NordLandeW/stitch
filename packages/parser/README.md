@@ -72,6 +72,10 @@ Dependency updates compare declaration locations, member bindings, constructor i
 
 Object YY `properties` contribute pre-creation instance declarations, including inherited properties independent of Create-event inheritance. Metadata supplies primitive types and multi-select list arrays; expression and asset values use conservative `Any` types. Analysis prefers an object's own GML definition, then an inherited GML definition when its Create event is inherited, then the metadata fallback. Assignments to these YY-backed variables on a child establish a child-owned definition, including qualified writes from another event. Removing that assignment restores the effective inherited definition or metadata fallback. Explicit annotations retain their typing behavior. These symbols carry `resourceDefinition` metadata and reject GML-only renames.
 
+### Static declarations
+
+Functions and constructors support comma-separated static initializers, such as `static title = undefined, style = undefined, runs = [];`. Each declared variable retains its own type, definition and static binding in the enclosing function or constructor. Initializers may contain arrays, structs, calls and nested functions with their own comma-separated contents.
+
 ### Blocks and control statements
 
 Standalone and nested blocks retain GML's function-local variable scope. Code blocks, switch containers, struct literals and enum bodies accept `{` or `begin` as their opening delimiter and `}` or `end` as their closing delimiter, including mixed pairs. Function and constructor bodies require an opening `{` and accept either closing delimiter. Template interpolation uses its own `{...}` delimiters.

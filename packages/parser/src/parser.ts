@@ -638,9 +638,10 @@ export class GmlParser extends CstParser {
 
   readonly staticVarDeclaration = this.RULE('staticVarDeclarations', () => {
     this.CONSUME(t.Static);
-    this.CONSUME(t.Identifier);
-    this.CONSUME(c.AssignmentOperator);
-    this.SUBRULE(this.assignmentRightHandSide);
+    this.AT_LEAST_ONE_SEP({
+      SEP: t.Comma,
+      DEF: () => this.SUBRULE(this.variableAssignment),
+    });
   });
 
   // For simple variable assignments (no accessors on the LHS)

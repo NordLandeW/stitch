@@ -640,9 +640,8 @@ export interface StaticVarDeclarationsCstNode extends CstNode {
 
 export type StaticVarDeclarationsCstChildren = {
   Static: IToken[];
-  Identifier: IToken[];
-  AssignmentOperator: IToken[];
-  assignmentRightHandSide: AssignmentRightHandSideCstNode[];
+  variableAssignment: VariableAssignmentCstNode[];
+  Comma?: IToken[];
 };
 
 export interface VariableAssignmentStatementCstNode extends CstNode {
